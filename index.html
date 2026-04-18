@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elikadura eta Gorputzaren Gurtza - Simulazioa</title>
+<style>
+  :root{
+    --bg1:#0f172a;
+    --bg2:#1e3a8a;
+    --bg3:#0f766e;
+    --card:rgba(255,255,255,.10);
+    --line:rgba(255,255,255,.18);
+    --text:#eef6ff;
+    --muted:#dbeafe;
+    --good:#22c55e;
+    --mid:#f59e0b;
+    --bad:#ef4444;
+    --accent:#60a5fa;
+    --accent2:#2dd4bf;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Arial, Helvetica, sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(circle at top left, #2563eb 0%, transparent 22%),
+      radial-gradient(circle at 85% 15%, #14b8a6 0%, transparent 18%),
+      radial-gradient(circle at bottom right, #22c55e 0%, transparent 20%),
+      linear-gradient(135deg,var(--bg1),var(--bg2),var(--bg3));
+    min-height:100vh;
+  }
+  .wrap{max-width:1500px;margin:0 auto;padding:18px}
+  .hero,.card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:24px;
+    backdrop-filter: blur(12px);
+    box-shadow:0 20px 50px rgba(0,0,0,.22);
+  }
+  .hero{padding:24px; position:relative; overflow:hidden}
+  .hero::after{
+    content:"OSASUNA";
+    position:absolute;
+    right:18px; top:10px;
+    font-size:64px; font-weight:900;
+    color:rgba(255,255,255,.08);
+    letter-spacing:4px;
+  }
+  h1,h2,h3{margin:0 0 10px}
+  p{line-height:1.5}
+  .muted{color:var(--muted)}
+  .pill{
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:999px;
+    background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.12);
+    margin:6px 8px 0 0;
+    font-size:12px;
+    font-weight:bold;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:390px 1fr;
+    gap:18px;
+    margin-top:18px;
+  }
+  .rightCol{
+    display:grid;
+    grid-template-rows:auto auto auto auto 1fr;
+    gap:18px;
+  }
+  .card{padding:16px}
+  .sectionTitle{font-size:21px;margin-bottom:12px}
+  label{display:block;font-weight:bold;margin:12px 0 6px}
+  select, textarea, input[type=range]{width:100%;}
+  select, textarea{
+    padding:10px 12px;
+    border-radius:12px;
+    border:1px solid var(--line);
+    background:#0f2344;
+    color:var(--text);
+    font-size:14px;
+  }
+  textarea{min-height:110px; resize:vertical}
+  input[type=range]{accent-color:#2dd4bf}
+  .row2{
+    display:grid;
+    grid-template-columns:1fr 86px;
+    gap:10px;
+    align-items:center;
+  }
+  .readout{
+    padding:8px 10px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:#0f2344;
+    text-align:center;
+    font-weight:bold;
+  }
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  button{
+    border:none;border-radius:14px;padding:11px 15px;cursor:pointer;font-weight:bold;color:white;
+    background:linear-gradient(135deg,var(--accent2),var(--accent));
+    box-shadow:0 8px 20px rgba(45,212,191,.22);
+  }
+  button.secondary{
+    background:rgba(255,255,255,.12);
+    border:1px solid var(--line);
+    box-shadow:none;
+  }
+  .infoGrid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:10px;
+  }
+  .mini{
+    background:#102345;
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;
+    padding:12px;
+  }
+  .big{font-size:26px;font-weight:bold;margin-top:4px}
+  .small{font-size:13px;color:var(--muted)}
+  .taskGrid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .taskBox,.resultBox,.bank,.rubricBox,.quizBox{
+    background:#102345;
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;
+    padding:14px;
+  }
+  .feedback{
+    margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);
+    background:rgba(255,255,255,.08);line-height:1.55;
+  }
+  .good{color:var(--good)} .warn{color:var(--mid)} .bad{color:var(--bad)}
+  .option{
+    display:block;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+    background:rgba(255,255,255,.05);cursor:pointer;
+  }
+  .option:hover{background:rgba(255,255,255,.09)}
+  .tag{
+    display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.12);
+    font-size:12px;margin:4px 6px 0 0;
+  }
+  .rubricBox table{width:100%;border-collapse:collapse;font-size:13px}
+  .rubricBox td,.rubricBox th{border:1px solid rgba(255,255,255,.10);padding:8px;vertical-align:top}
+  .rubricBox th{background:#16315f}
+  .choiceTitle{font-weight:bold;margin-top:10px}
+  ul{margin-top:8px}
+  @media (max-width:1100px){
+    .layout{grid-template-columns:1fr}
+    .infoGrid{grid-template-columns:repeat(2,1fr)}
+    .taskGrid{grid-template-columns:1fr}
+    .hero::after{font-size:42px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Elikadura eta Gorputzaren Gurtza - Simulazio Interaktiboa</h1>
+    <p class="muted">
+      Simulazio honetan ikasleek egoera errealistak aztertzen dituzte: elikadura-ohiturak,
+      jarduera fisikoa, sare sozialen eragina, presio estetikoa, autoestimua eta ongizatea.
+      Helburua ez da gorputz “perfektua”, baizik eta <b>osasuna</b>, <b>oreka</b> eta
+      <b>pentsamendu kritikoa</b>.
+    </p>
+    <div>
+      <span class="pill">4. DBH</span>
+      <span class="pill">Heziketa Fisikoa</span>
+      <span class="pill">Osasuna</span>
+      <span class="pill">Autoestimua</span>
+      <span class="pill">Sare sozialak</span>
+      <span class="pill">Erabaki arduratsuak</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2 class="sectionTitle">1. Kasuaren konfigurazioa</h2>
+
+      <label>Profila aukeratu</label>
+      <select id="profile"></select>
+
+      <label>Egoera nagusia</label>
+      <select id="scenario">
+        <option value="social">Sare sozialen presioa</option>
+        <option value="diet">Dieta azkar baten tentazioa</option>
+        <option value="sports">Kirola itxuragatik bakarrik egitea</option>
+        <option value="balance">Ohitura osasungarriak orekatzea</option>
+      </select>
+
+      <label>Jarduera fisikoa (0-100)</label>
+      <div class="row2">
+        <input id="activity" type="range" min="0" max="100" value="55">
+        <div class="readout" id="activityOut">55</div>
+      </div>
+
+      <label>Elikadura oreka (0-100)</label>
+      <div class="row2">
+        <input id="food" type="range" min="0" max="100" value="58">
+        <div class="readout" id="foodOut">58</div>
+      </div>
+
+      <label>Lo ohiturak (0-100)</label>
+      <div class="row2">
+        <input id="sleep" type="range" min="0" max="100" value="62">
+        <div class="readout" id="sleepOut">62</div>
+      </div>
+
+      <label>Sare sozialen eragina (0-100)</label>
+      <div class="row2">
+        <input id="socialMedia" type="range" min="0" max="100" value="65">
+        <div class="readout" id="socialMediaOut">65</div>
+      </div>
+
+      <label>Autoestimua (0-100)</label>
+      <div class="row2">
+        <input id="selfEsteem" type="range" min="0" max="100" value="60">
+        <div class="readout" id="selfEsteemOut">60</div>
+      </div>
+
+      <div class="btns">
+        <button onclick="runSimulation()">Simulazioa abiarazi</button>
+        <button class="secondary" onclick="randomCase()">Ausazko kasua</button>
+        <button class="secondary" onclick="resetAll()">Berrezarri</button>
+      </div>
+
+      <div class="feedback">
+        <b>Argibideak:</b>
+        <ul>
+          <li>Irakurri profila eta egoera.</li>
+          <li>Aukeratu erabaki egokienak atal guztietan.</li>
+          <li>Idatzi azalpen laburrak.</li>
+          <li>Amaieran egiaztatu zure erabakiak eta ondorioak.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="rightCol">
+      <div class="card">
+        <h2 class="sectionTitle">2. Simulazioaren emaitza orokorra</h2>
+        <div class="infoGrid">
+          <div class="mini"><div class="small">Osasun fisikoa</div><div class="big" id="healthScore">0</div></div>
+          <div class="mini"><div class="small">Ongizate emozionala</div><div class="big" id="wellbeingScore">0</div></div>
+          <div class="mini"><div class="small">Arrisku maila</div><div class="big" id="riskScore">0</div></div>
+          <div class="mini"><div class="small">Azken balorazioa</div><div class="big" id="finalScore">0</div></div>
+        </div>
+
+        <div class="taskGrid" style="margin-top:14px">
+          <div class="taskBox">
+            <div><b>Profilaren interpretazioa</b></div>
+            <div id="profileResult" style="margin-top:8px">Lehenik simulazioa abiarazi.</div>
+          </div>
+          <div class="taskBox">
+            <div><b>Ondorio nagusia</b></div>
+            <div id="mainConclusion" style="margin-top:8px">Lehenik simulazioa abiarazi.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sectionTitle">3. Erabaki interaktiboak</h2>
+        <div class="taskGrid">
+          <div class="quizBox">
+            <h3>A. Gosaria</h3>
+            <div class="choiceTitle">Zein aukera da osasungarriena egoera honetarako?</div>
+            <div id="breakfastOptions"></div>
+            <div id="breakfastFeedback" class="feedback">Aukeratu aukera bat.</div>
+          </div>
+
+          <div class="quizBox">
+            <h3>B. Jarduera fisikoa</h3>
+            <div class="choiceTitle">Zein planteamendu da egokiena?</div>
+            <div id="exerciseOptions"></div>
+            <div id="exerciseFeedback" class="feedback">Aukeratu aukera bat.</div>
+          </div>
+
+          <div class="quizBox">
+            <h3>C. Sare sozialen kudeaketa</h3>
+            <div class="choiceTitle">Nola jokatu beharko luke?</div>
+            <div id="socialOptions"></div>
+            <div id="socialFeedback" class="feedback">Aukeratu aukera bat.</div>
+          </div>
+
+          <div class="quizBox">
+            <h3>D. Presio estetikoaren aurrean</h3>
+            <div class="choiceTitle">Zein erantzun da kritikoena eta osasungarriena?</div>
+            <div id="pressureOptions"></div>
+            <div id="pressureFeedback" class="feedback">Aukeratu aukera bat.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sectionTitle">4. Ekoizpena eta hausnarketa</h2>
+        <div class="taskGrid">
+          <div class="resultBox">
+            <h3>E. Hipotesia</h3>
+            <div>Idatzi zer uste duzun gertatuko dela profil honek ohitura desorekatuak mantentzen baditu.</div>
+            <textarea id="hypothesisAnswer" placeholder="Nire ustez..."></textarea>
+          </div>
+          <div class="resultBox">
+            <h3>F. Aholkuak</h3>
+            <div>Idatzi 3 gomendio osasungarri pertsona honentzat.</div>
+            <textarea id="adviceAnswer" placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea>
+          </div>
+          <div class="resultBox">
+            <h3>G. Eskema / antolaketa</h3>
+            <div>Antolatu ideiak: elikadura, kirola, loa, sare sozialak eta autoestimua.</div>
+            <textarea id="schemeAnswer" placeholder="Elikadura: ...&#10;Kirola: ...&#10;Loa: ...&#10;Sare sozialak: ...&#10;Autoestimua: ..."></textarea>
+          </div>
+          <div class="resultBox">
+            <h3>H. Azalpen laburra</h3>
+            <div>Azaldu zergatik ez den egokia gorputz “perfektua” bilatzea.</div>
+            <textarea id="explanationAnswer" placeholder="Ez da egokia, izan ere..."></textarea>
+          </div>
+        </div>
+        <div class="btns">
+          <button onclick="checkWork()">Egiaztatu nire lana</button>
+        </div>
+        <div id="workFeedback" class="feedback">Amaieran hemen ikusiko duzu zure lanaren balorazioa.</div>
+      </div>
+
+      <div class="card">
+        <div class="taskGrid">
+          <div class="bank">
+            <h2 class="sectionTitle">5. Hiztegi eta ideia bankua</h2>
+            <div class="tag">elikadura orekatua</div><div class="tag">autoestimua</div><div class="tag">presio estetikoa</div>
+            <div class="tag">ongizatea</div><div class="tag">jarduera fisikoa</div><div class="tag">atsedena</div>
+            <div class="tag">sare sozialak</div><div class="tag">pentsamendu kritikoa</div>
+            <ul>
+              <li><b>Ohitura osasungarriak:</b> dieta orekatua, lo nahikoa, mugimendua, atseden aktiboa.</li>
+              <li><b>Arriskuak:</b> presio estetikoa, dieta zorrotzak, konparazio etengabea, obsesioa.</li>
+              <li><b>Balioak:</b> gorputzaren errespetua, ongizatea, oreka, aniztasuna.</li>
+              <li><b>Esaldi lagungarriak:</b> “Nire ustez...”, “Arriskutsua da...”, “Hobe litzateke...”, “Garrantzitsua da...”</li>
+            </ul>
+          </div>
+
+          <div class="rubricBox">
+            <h2 class="sectionTitle">6. Autoebaluazioa</h2>
+            <table>
+              <tr><th>Gai naiz...</th><th>Bai / Pixka bat / Oraindik ez</th></tr>
+              <tr><td>profil bateko arriskuak identifikatzeko?</td><td></td></tr>
+              <tr><td>ohitura osasungarriak aukeratzeko?</td><td></td></tr>
+              <tr><td>sare sozialen eragina kritikoki aztertzeko?</td><td></td></tr>
+              <tr><td>aholku arrazoituak emateko?</td><td></td></tr>
+              <tr><td>gorputzaren gurtzaren arriskuak azaltzeko?</td><td></td></tr>
+              <tr><td>nire ideiak antolatu eta berrikusteko?</td><td></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const profiles = {
+  june: {
+    name: "June",
+    desc: "14 urte ditu. Sare sozialetan fitness eta moda kontu asko ikusten ditu. Batzuetan gosaria saltatzen du eta bere gorputzarekin ez dago gustura.",
+    concern: "gorputz-irudiaren inguruko kezka eta sare sozialen eragin handia"
+  },
+  unai: {
+    name: "Unai",
+    desc: "15 urte ditu. Futbolean jokatzen du, baina askotan janari ultraprozesatua hartzen du eta oso berandu oheratzen da.",
+    concern: "kirola egiten du, baina ohitura desorekatu batzuk ditu"
+  },
+  ane: {
+    name: "Ane",
+    desc: "16 urte ditu. Sare sozialak moderazioz erabiltzen ditu, baina azkenaldian dieta azkar baten publizitateak erakarri du.",
+    concern: "dieta azkarrekiko interes arriskutsua"
+  },
+  ibai: {
+    name: "Ibai",
+    desc: "15 urte ditu. Ariketa fisiko gutxi egiten du, pantaila aurrean denbora asko pasatzen du eta nekea sentitzen du maiz.",
+    concern: "sedentarismoa eta energia baxua"
+  }
+};
+
+const questionSets = {
+  breakfast: [
+    {text:"Kafea bakarrik hartu eta gero ezer ez bazkal ordura arte.", ok:false, msg:"Ez da aukera egokia: energia faltan eta arreta txikiagoan eragin dezake."},
+    {text:"Fruta, esneki edo antzekoa eta zereal edo ogi integral pixka bat.", ok:true, msg:"Aukera orekatuena da: energia ematen du eta ohitura osasungarria sustatzen du."},
+    {text:"Opil industrial bat eta freskagarri azukredun bat.", ok:false, msg:"Azukre eta kalitate txikiko produktu asko ditu; ez da aukera osasungarriena."}
+  ],
+  exercise: [
+    {text:"Egunero ariketa oso gogorra egitea atsedenik gabe, gorputza aldatzeko bakarrik.", ok:false, msg:"Ikuspegi obsesiboa eta arriskutsua izan daiteke."},
+    {text:"Astean hainbat egunetan jarduera fisikoa egitea, atsedenarekin eta osasuna helburu hartuta.", ok:true, msg:"Aukera egokiena da: oreka, osasuna eta jarraikortasuna sustatzen ditu."},
+    {text:"Ez egitea jarduera fisikorik, baina itxura aldatzeko dieta zorrotza egitea.", ok:false, msg:"Jarduera fisikorik ez egitea eta dieta zorrotza lotzea ez da bide osasungarria."}
+  ],
+  social: [
+    {text:"Kontu guztiak sinetsi eta besteekin etengabe konparatu.", ok:false, msg:"Konparazio iraunkorrak autoestimuan kalte egin dezake."},
+    {text:"Edukia kritikoki aztertu, pantaila-denbora mugatu eta gorputz errealen aniztasuna baloratu.", ok:true, msg:"Hau da jarrera kritiko eta osasungarriena."},
+    {text:"Sare sozialetan jarraitzaile gehiago izateko edozer egitea.", ok:false, msg:"Onarpen sozialaren menpekotasuna areagotu dezake."}
+  ],
+  pressure: [
+    {text:"Moda edo influencer guztiei jarraitu, nahiz eta zure osasuna kaltetu.", ok:false, msg:"Presio estetikoari men egitea arriskutsua da."},
+    {text:"Norbere gorputza errespetatu, aholku profesionalak bilatu eta osasuna lehenetsi.", ok:true, msg:"Erantzun orekatua eta osasungarria da."},
+    {text:"Besteek esaten dutena beti sinetsi eta zure beharrak ahaztu.", ok:false, msg:"Besteen iritziaren menpe bizitzea ez da osasungarria."}
+  ]
+};
+
+let selected = {breakfast:null, exercise:null, social:null, pressure:null};
+
+function initProfiles(){
+  const sel = document.getElementById("profile");
+  sel.innerHTML = Object.keys(profiles).map(function(k){
+    return '<option value="' + k + '">' + profiles[k].name + '</option>';
+  }).join("");
+}
+
+["activity","food","sleep","socialMedia","selfEsteem"].forEach(function(id){
+  const el = document.getElementById(id);
+  const out = document.getElementById(id+"Out");
+  el.addEventListener("input", function(){ out.textContent = el.value; });
+});
+
+function renderOptions(containerId, setName, feedbackId){
+  const container = document.getElementById(containerId);
+  container.innerHTML = "";
+  questionSets[setName].forEach(function(opt, idx){
+    const div = document.createElement("label");
+    div.className = "option";
+    div.innerHTML = '<input type="radio" name="' + setName + '" value="' + idx + '" onchange="selectOption(\'' + setName + '\',' + idx + ',\'' + feedbackId + '\')"> ' + opt.text;
+    container.appendChild(div);
+  });
+}
+
+function selectOption(setName, idx, feedbackId){
+  selected[setName] = idx;
+  const opt = questionSets[setName][idx];
+  document.getElementById(feedbackId).innerHTML = opt.ok
+    ? '<span class="good"><b>Ongi.</b></span> ' + opt.msg
+    : '<span class="warn"><b>Kontuz.</b></span> ' + opt.msg;
+}
+
+function value(id){ return parseInt(document.getElementById(id).value,10); }
+
+function runSimulation(){
+  const p = profiles[document.getElementById("profile").value];
+  const scenario = document.getElementById("scenario").value;
+  const activity = value("activity");
+  const food = value("food");
+  const sleep = value("sleep");
+  const socialMedia = value("socialMedia");
+  const selfEsteem = value("selfEsteem");
+
+  const health = Math.round(activity*0.30 + food*0.35 + sleep*0.35);
+  const wellbeing = Math.round(selfEsteem*0.45 + sleep*0.20 + (100-socialMedia)*0.15 + food*0.20);
+  const risk = Math.round((100-selfEsteem)*0.30 + socialMedia*0.35 + (100-food)*0.20 + (100-sleep)*0.15);
+  const final = Math.round((health + wellbeing) / 2 - risk*0.25);
+
+  document.getElementById("healthScore").textContent = health;
+  document.getElementById("wellbeingScore").textContent = wellbeing;
+  document.getElementById("riskScore").textContent = risk;
+  document.getElementById("finalScore").textContent = final;
+
+  const map = {
+    social: "Sare sozialek eragin handia dute bere autoirudian.",
+    diet: "Dieta azkar batek emaitza azkarrak agintzen dizkio.",
+    sports: "Kirola osasunagatik baino gehiago itxuragatik egiten hasi da.",
+    balance: "Ohitura osasungarriak orekatzeko garaia da."
+  };
+
+  document.getElementById("profileResult").innerHTML = "<b>" + p.name + "</b>: " + p.desc + "<br><br><b>Kezka nagusia:</b> " + p.concern + ". <br><b>Egoera:</b> " + map[scenario];
+  document.getElementById("mainConclusion").innerHTML = makeConclusion(health, wellbeing, risk, final);
+
+  renderOptions("breakfastOptions","breakfast","breakfastFeedback");
+  renderOptions("exerciseOptions","exercise","exerciseFeedback");
+  renderOptions("socialOptions","social","socialFeedback");
+  renderOptions("pressureOptions","pressure","pressureFeedback");
+
+  document.getElementById("workFeedback").innerHTML = "Orain osatu atal interaktibo guztiak eta amaieran egiaztatu zure lana.";
+}
+
+function makeConclusion(health, wellbeing, risk, final){
+  if(final >= 45 && risk < 45){
+    return '<span class="good"><b>Balorazioa: osasungarria.</b></span> Ohitura egokiak sendotzen ari dira, baina oreka mantentzea garrantzitsua da.';
+  } else if(final >= 20){
+    return '<span class="warn"><b>Balorazioa: hobetu beharrekoa.</b></span> Badira alderdi positiboak, baina arrisku batzuk ere bai: oreka handiagoa behar da.';
+  } else {
+    return '<span class="bad"><b>Balorazioa: arriskuan.</b></span> Presio estetikoa, ohitura desorekatuak edo ongizate emozional ahula ageri dira; esku-hartzea eta hausnarketa behar dira.';
+  }
+}
+
+function checkChoices(){
+  let score = 0;
+  let msgs = [];
+  ["breakfast","exercise","social","pressure"].forEach(function(name){
+    if(selected[name] === null){
+      msgs.push("- " + name + " atalean ez duzu aukerarik markatu.");
+    } else if(questionSets[name][selected[name]].ok){
+      score++;
+      msgs.push("- " + name + " atalean aukera egokia egin duzu.");
+    } else {
+      msgs.push("- " + name + " atalean aukera hobea zegoen.");
+    }
+  });
+  return {score:score, msgs:msgs};
+}
+
+function checkWork(){
+  const choices = checkChoices();
+  const hypothesis = document.getElementById("hypothesisAnswer").value.trim().toLowerCase();
+  const advice = document.getElementById("adviceAnswer").value.trim().toLowerCase();
+  const scheme = document.getElementById("schemeAnswer").value.trim().toLowerCase();
+  const explanation = document.getElementById("explanationAnswer").value.trim().toLowerCase();
+
+  let points = choices.score;
+  let feedback = choices.msgs.slice();
+
+  if(hypothesis.length > 40 && (hypothesis.indexOf("uste")>-1 || hypothesis.indexOf("gertatuko")>-1 || hypothesis.indexOf("ondorio")>-1)){
+    points++;
+    feedback.push("Hipotesi atala ondo landuta dago.");
+  } else {
+    feedback.push("Hipotesi atala gehiago garatu behar duzu.");
+  }
+
+  let adviceCount = 0;
+  ["gomendio","hobe","garrantzitsua","jan","lo","mugitu","sare"].forEach(function(w){
+    if(advice.indexOf(w) > -1) adviceCount++;
+  });
+  if(advice.length > 35 && adviceCount >= 2){
+    points++;
+    feedback.push("Aholku atalak gomendio erabilgarriak eskaintzen ditu.");
+  } else {
+    feedback.push("Aholkuetan zehaztasun handiagoa behar da.");
+  }
+
+  if(scheme.indexOf("elikadura")>-1 && scheme.indexOf("kirola")>-1 && scheme.indexOf("loa")>-1 && scheme.indexOf("sare")>-1){
+    points++;
+    feedback.push("Eskema/antolaketa atala osatua dago.");
+  } else {
+    feedback.push("Eskeman funtsezko atal guztiak sartu behar dituzu.");
+  }
+
+  if(explanation.length > 45 && (explanation.indexOf("osasun")>-1 || explanation.indexOf("presio")>-1 || explanation.indexOf("aniztasun")>-1 || explanation.indexOf("autoestim")>-1)){
+    points++;
+    feedback.push("Azalpen laburrak pentsamendu kritikoa erakusten du.");
+  } else {
+    feedback.push("Azalpen laburra gehiago arrazoitu behar duzu.");
+  }
+
+  let label = "";
+  let cls = "";
+  if(points >= 7){
+    label = "Lan oso ona. Gaiaren ikuspegi osasungarria eta kritikoa erakutsi duzu.";
+    cls = "good";
+  } else if(points >= 4){
+    label = "Oinarri ona duzu, baina atal batzuk gehiago landu behar dituzu.";
+    cls = "warn";
+  } else {
+    label = "Berrikusi simulazioa eta saiatu berriro; kontzeptu nagusiak gehiago finkatu behar dira.";
+    cls = "bad";
+  }
+
+  document.getElementById("workFeedback").innerHTML =
+    '<span class="' + cls + '"><b>' + label + '</b></span><br><br>' + feedback.join("<br>");
+}
+
+function randomCase(){
+  const pkeys = Object.keys(profiles);
+  const skeys = ["social","diet","sports","balance"];
+  document.getElementById("profile").value = pkeys[Math.floor(Math.random()*pkeys.length)];
+  document.getElementById("scenario").value = skeys[Math.floor(Math.random()*skeys.length)];
+  ["activity","food","sleep","socialMedia","selfEsteem"].forEach(function(id){
+    const v = Math.floor(Math.random()*61)+25;
+    document.getElementById(id).value = v;
+    document.getElementById(id+"Out").textContent = v;
+  });
+  selected = {breakfast:null, exercise:null, social:null, pressure:null};
+  runSimulation();
+}
+
+function resetAll(){
+  document.getElementById("profile").value = "june";
+  document.getElementById("scenario").value = "social";
+  const defaults = {activity:55, food:58, sleep:62, socialMedia:65, selfEsteem:60};
+  Object.keys(defaults).forEach(function(id){
+    document.getElementById(id).value = defaults[id];
+    document.getElementById(id+"Out").textContent = defaults[id];
+  });
+  document.getElementById("healthScore").textContent = "0";
+  document.getElementById("wellbeingScore").textContent = "0";
+  document.getElementById("riskScore").textContent = "0";
+  document.getElementById("finalScore").textContent = "0";
+  document.getElementById("profileResult").textContent = "Lehenik simulazioa abiarazi.";
+  document.getElementById("mainConclusion").textContent = "Lehenik simulazioa abiarazi.";
+  document.getElementById("breakfastOptions").innerHTML = "";
+  document.getElementById("exerciseOptions").innerHTML = "";
+  document.getElementById("socialOptions").innerHTML = "";
+  document.getElementById("pressureOptions").innerHTML = "";
+  document.getElementById("breakfastFeedback").textContent = "Aukeratu aukera bat.";
+  document.getElementById("exerciseFeedback").textContent = "Aukeratu aukera bat.";
+  document.getElementById("socialFeedback").textContent = "Aukeratu aukera bat.";
+  document.getElementById("pressureFeedback").textContent = "Aukeratu aukera bat.";
+  document.getElementById("hypothesisAnswer").value = "";
+  document.getElementById("adviceAnswer").value = "";
+  document.getElementById("schemeAnswer").value = "";
+  document.getElementById("explanationAnswer").value = "";
+  document.getElementById("workFeedback").textContent = "Amaieran hemen ikusiko duzu zure lanaren balorazioa.";
+  selected = {breakfast:null, exercise:null, social:null, pressure:null};
+}
+
+initProfiles();
+resetAll();
+</script>
+</body>
+</html>
